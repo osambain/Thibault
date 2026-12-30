@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Compte de Thibault — Opérations</title>
+  <meta name="description" content="Enregistrement des dépenses, revenus et virements.">
+  <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#05070a">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="assets/icone.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Compte de Thibault">
+  <link rel="stylesheet" href="assets/styles.css?v=20">
+</head>
+<body>
+  <div id="verrou" class="verrou" hidden>
+    <form id="form-verrou" class="verrou-carte">
+      <h2>Page protégée</h2>
+      <p>Ce site est réservé aux personnes autorisées.<br>Merci de saisir votre nom puis le code qui vous a été communiqué.</p>
+      <input type="text" id="nom-acces" placeholder="Votre nom" autocomplete="username" required>
+      <input type="password" id="code-acces" placeholder="Code d'accès" autocomplete="current-password" required>
+      <button type="submit" class="btn-primaire">Consulter mes finances</button>
+      <p id="verrou-erreur" class="verrou-erreur"></p>
+    </form>
+  </div>
+
+  <header class="site">
+    <h1 id="titre-page">Opérations</h1>
+    <p class="infos-connexion">
+      <span id="nom-visiteur" hidden></span>
+      <span id="derniere-maj" hidden></span>
+      <span>Compte de Thibault — accès réservé ·</span>
+      <a href="#" id="lien-deconnexion">Se déconnecter</a>
+    </p>
+    <button type="button" id="btn-export" class="btn btn-secondaire btn-maj" title="Publier les modifications sur GitHub">⬆ Publier sur GitHub</button>
+  </header>
+
+  <main>
+    <section class="panneau">
+      <h2 id="titre-formulaire">Nouveau mouvement</h2>
+      <form id="form-mouvement" class="form-grille" autocomplete="off">
+        <input type="hidden" id="mv-id">
+        <div class="champ">
+          <label for="mv-type">Type</label>
+          <select id="mv-type">
+            <option value="depense">Dépense</option>
+            <option value="revenu">Revenu</option>
+            <option value="virement">Virement</option>
+          </select>
+        </div>
+        <div class="champ">
+          <label for="mv-date">Date</label>
+          <input type="date" id="mv-date" required>
+        </div>
+        <div class="champ">
+          <label for="mv-compte">Compte</label>
+          <select id="mv-compte" required></select>
+        </div>
+        <div class="champ" id="ligne-cible" hidden>
+          <label for="mv-cible">Vers le compte</label>
+          <select id="mv-cible"></select>
+        </div>
+        <div class="champ" id="ligne-date-cible" hidden>
+          <label for="mv-date-cible">Date d'arrivée (si différente)</label>
+          <input type="date" id="mv-date-cible" title="Virement différé : date à laquelle l'argent arrive sur le compte de destination">
+        </div>
+        <div class="champ" id="ligne-date-debit">
+          <label for="mv-date-debit">Date de débit (CB différé)</label>
+          <input type="date" id="mv-date-debit" title="CB à paiement différé : date à laquelle l'argent quitte réellement le compte (laisser vide = même jour que la date de l'opération)">
+        </div>
+        <div class="champ" id="ligne-categorie">
+          <label for="mv-categorie">Catégorie</label>
+          <select id="mv-categorie"></select>
+        </div>
+        <div class="champ">
+          <label id="libelle-libelle" for="mv-libelle">Libellé</label>
+          <input type="text" id="mv-libelle" placeholder="Ex. Courses Carrefour" required>
+        </div>
+        <div class="champ">
+          <label for="mv-montant">Montant (€)</label>
+          <input type="text" id="mv-montant" inputmode="decimal" placeholder="0,00" required>
+        </div>
+        <div class="champ champ-case" id="ligne-pointe-creation">
+          <input type="checkbox" id="mv-pointe">
+          <label for="mv-pointe">Pointer l'opération dès sa création</label>
+        </div>
+        <div class="champ-ligne">
+          <button type="submit" class="btn-primaire">Enregistrer</button>
+          <button type="button" id="btn-annuler" class="btn btn-secondaire" hidden>Annuler</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panneau" id="section-comptes">
+      <h2>Mes comptes</h2>
+      <h3>Comptes courants</h3>
+      <div style="overflow-x:auto">
+        <table class="table-evenements table-comptes">
+          <thead><tr><th data-tri-compte="nom">Nom</th><th class="num" data-tri-compte="solde">Solde</th><th class="num" data-tri-compte="finmois" title="Solde à date + opérations non pointées jusqu'à la fin du mois en cours">Fin du mois</th><th class="num" data-tri-compte="nonpointe">Prévisionnel</th></tr></thead>
+          <tbody id="tbody-courants"></tbody>
+        </table>
+      </div>
+      <h3>Livrets d'épargne</h3>
+      <div style="overflow-x:auto">
+        <table class="table-evenements table-comptes">
+          <thead><tr><th data-tri-compte="nom">Nom</th><th class="num" data-tri-compte="solde">Solde</th><th class="num" data-tri-compte="finmois" title="Solde à date + opérations non pointées jusqu'à la fin du mois en cours">Fin du mois</th><th class="num" data-tri-compte="nonpointe">Prévisionnel</th></tr></thead>
+          <tbody id="tbody-epargne"></tbody>
+        </table>
+      </div>
+      <h3>Virements investissements</h3>
+      <p class="aide" id="liste-investissements" aria-live="polite"></p>
+      <p class="aide">Cliquez sur un compte pour voir toutes ses opérations (pointées et non pointées) · cliquez sur un titre de colonne pour trier.</p>
+    </section>
+
+    <section class="panneau" id="section-operations" hidden>
+      <h2 id="titre-operations">Opérations</h2>
+      <p class="aide" id="infos-solde-compte"></p>
+      <div class="champ-ligne" style="margin-bottom:.6rem">
+        <button type="button" id="btn-retour-comptes" class="btn btn-secondaire">← Retour aux comptes</button>
+        <button type="button" id="btn-tout-pointer" class="btn btn-secondaire" title="Pointer toutes les opérations non pointées de ce compte">✓ Tout pointer</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-bottom:.6rem">
+        <input type="search" id="filtre-recherche" placeholder="Filtrer (libellé, catégorie)…" class="champ-filtre" style="flex:1;min-width:170px">
+        <select id="filtre-type" class="champ-filtre">
+          <option value="">Tous les types</option>
+          <option value="depense">Dépenses</option>
+          <option value="revenu">Revenus</option>
+          <option value="virement">Virements</option>
+        </select>
+        <select id="filtre-pointe" class="champ-filtre">
+          <option value="">Pointées et non pointées</option>
+          <option value="non">Non pointées</option>
+          <option value="pointe">Pointées</option>
+        </select>
+        <span class="compteur-filtre" id="compteur-operations" aria-live="polite"></span>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="table-evenements" id="table-operations">
+          <thead><tr><th title="Pointer">✓</th><th>Date</th><th data-tri="libelle">Libellé</th><th class="num" data-tri="montant">Montant</th><th class="num" data-tri="solde" title="Solde du compte une fois l'opération passée">Solde après</th><th></th></tr></thead>
+          <tbody id="tbody-mouvements"></tbody>
+        </table>
+      </div>
+      <details class="calc-bloc" id="calc-bloc">
+        <summary>🧮 Calculatrice</summary>
+        <div class="calc">
+          <input type="text" id="calc-ecran" readonly inputmode="none" value="0" aria-label="Écran de la calculatrice">
+          <div class="calc-touches">
+            <button type="button" data-calc="C" class="calc-fn">C</button>
+            <button type="button" data-calc="ret" class="calc-fn">⌫</button>
+            <button type="button" data-calc="%" class="calc-fn">%</button>
+            <button type="button" data-calc="/" class="calc-op">÷</button>
+            <button type="button" data-calc="7">7</button>
+            <button type="button" data-calc="8">8</button>
+            <button type="button" data-calc="9">9</button>
+            <button type="button" data-calc="*" class="calc-op">×</button>
+            <button type="button" data-calc="4">4</button>
+            <button type="button" data-calc="5">5</button>
+            <button type="button" data-calc="6">6</button>
+            <button type="button" data-calc="-" class="calc-op">−</button>
+            <button type="button" data-calc="1">1</button>
+            <button type="button" data-calc="2">2</button>
+            <button type="button" data-calc="3">3</button>
+            <button type="button" data-calc="+" class="calc-op">+</button>
+            <button type="button" data-calc="0" class="calc-zero">0</button>
+            <button type="button" data-calc=",">,</button>
+            <button type="button" data-calc="=" class="calc-egal">=</button>
+          </div>
+          <button type="button" id="calc-vers-montant" class="btn btn-secondaire" title="Copier le résultat dans le champ Montant du formulaire">→ Mettre dans Montant</button>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site"></footer>
+
+  <script src="assets/data.js"></script>
+  <script src="assets/securite.js?v=1"></script>
+  <script src="assets/commun.js?v=16"></script>
+  <script src="assets/auto-publie.js?v=2"></script>
+  <script src="assets/nav.js?v=12"></script>
+  <script src="assets/comptes.js?v=33"></script>
+</body>
+</html>
