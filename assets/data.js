@@ -1,10 +1,10 @@
 // =====================================================================
-// DONNÉES COMPTE DE THIBAULT — GÉNÉRÉ DEPUIS LE SITE (NE PAS MODIFIER À LA MAIN)
+// DONNÉES FINANCES — GÉNÉRÉ DEPUIS LE SITE (NE PAS MODIFIER À LA MAIN)
 // =====================================================================
 
 window.FINANCES = {
   "version": 1,
-  "dateMaj": "2026-12-30T11:29:45.000Z",
+  "dateMaj": "2026-12-30T13:41:27.128Z",
   "codeAdminHash": "0ece12ed7288d60fe6e3ac8317fee1519cc19d75965d77cf5423a072f6287db4",
   "visiteurs": [
     {
@@ -43,9 +43,9 @@ window.FINANCES = {
       "compteCible": ""
     }
   ],
-  "echeances": [],
-  "titres": [],
   "valeurs": [],
+  "titres": [],
+  "echeances": [],
   "historique": [],
   "suppr": []
 };
